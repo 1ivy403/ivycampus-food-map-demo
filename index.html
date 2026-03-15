@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>大学城美食地图 Demo</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+    <link rel="stylesheet" href="./styles.css?v=20260315-visual-2" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div>
+          <h1>大学城美食地图</h1>
+        </div>
+        <button id="themeToggle" class="icon-btn" aria-label="切换主题">🌙</button>
+      </header>
+
+      <main class="layout">
+        <section class="map-section" aria-label="地图区域">
+          <div class="map-toolbar">
+            <span class="chip info">我的位置：图书馆南门</span>
+            <span id="hotlineChip" class="chip hotline">高校食堂中心电话：加载中...</span>
+            <button id="locateBtn" class="chip">回到我附近</button>
+            <button id="viewModeBtn" class="chip">专注列表</button>
+            <div id="navModeBar" class="nav-mode-bar hidden">
+              <span id="navModeText"></span>
+              <button id="exitNavBtn" type="button">退出导航</button>
+            </div>
+          </div>
+          <div id="mapCanvas" class="map-canvas">
+            <div id="directionTag" class="direction-tag">🧭 我的方向：向东南食堂区</div>
+            <div id="mapLegend" class="legend">
+              <span class="legend-item"><i class="dot me"></i>我</span>
+              <span class="legend-item"><i class="dot campus"></i>高校</span>
+              <span id="legendCanteenItem" class="legend-item"><i class="dot canteen"></i>食堂</span>
+              <span id="legendRouteItem" class="legend-item"><i class="dot route"></i>直线</span>
+            </div>
+            <div id="mapFoodStrip" class="map-food-strip"></div>
+          </div>
+        </section>
+
+        <section id="panelSection" class="panel-section" aria-label="搜索和推荐区域">
+          <button id="panelGrabber" class="panel-grabber" aria-label="上滑展开面板">
+            <span></span>
+          </button>
+          <div class="panel-tabs">
+            <button class="tab active" data-tab="search">搜索</button>
+            <button class="tab" data-tab="ranking">校园吃饭榜</button>
+          </div>
+
+          <div id="searchTab" class="tab-content active">
+            <section id="smartResultCard" class="smart-result-card" aria-live="polite">
+              <div class="smart-actions scene-actions">
+                <button class="scene-btn smart-btn active" data-scene="default">◇ 默认推荐</button>
+                <button class="scene-btn smart-btn" data-scene="fast">⚡ 赶时间</button>
+                <button class="scene-btn smart-btn" data-scene="noQueue">👥 不想排队</button>
+                <button class="scene-btn smart-btn" data-scene="budget">¥ 省预算</button>
+                <button id="smartPickBtn" class="scene-btn smart-btn primary">✨ 今日不纠结</button>
+              </div>
+              <p id="smartResultTitle" class="smart-title"></p>
+              <p id="smartResultReason" class="smart-reason"></p>
+              <div id="smartDetailActions" class="smart-actions smart-detail-actions">
+                <button id="smartGoBtn" class="smart-btn primary">去这个档口</button>
+                <button id="smartChangeBtn" class="smart-btn">换一个</button>
+                <button id="smartCloseBtn" class="smart-btn ghost">关闭</button>
+              </div>
+            </section>
+            <div class="search-row">
+              <input id="searchInput" type="text" placeholder="搜索食堂、餐厅或菜系（如：面、轻食）" />
+              <button id="searchBtn">搜索</button>
+            </div>
+            <div class="filters">
+              <select id="campusFilter">
+                <option value="all">全部高校</option>
+              </select>
+              <select id="distanceFilter">
+                <option value="all">全部距离</option>
+                <option value="500">500m内</option>
+                <option value="1000">1km内</option>
+                <option value="1500">1.5km内</option>
+              </select>
+              <select id="statusFilter">
+                <option value="all">营业状态</option>
+                <option value="open">营业中</option>
+              </select>
+              <select id="priceFilter">
+                <option value="all">人均预算</option>
+                <option value="20">20元以内</option>
+                <option value="30">30元以内</option>
+                <option value="50">50元以内</option>
+              </select>
+            </div>
+            <div class="result-head">
+              <p id="resultSummary" class="result-summary"></p>
+              <div class="head-actions">
+                <button id="toggleStallViewBtn" class="text-btn">收起高校-档口</button>
+                <button id="resetBtn" class="text-btn">重置筛选</button>
+              </div>
+            </div>
+            <div id="resultList" class="result-list"></div>
+          </div>
+
+          <div id="rankingTab" class="tab-content">
+            <div class="ranking-toolbar">
+              <div class="ranking-filters">
+                <select id="rankingType">
+                  <option value="navCount">最受欢迎档口</option>
+                  <option value="distance">距离最近档口</option>
+                  <option value="serveMins">出餐最快档口</option>
+                  <option value="rating">评分最高档口</option>
+                </select>
+                <select id="rankingCampusFilter">
+                  <option value="all">全部高校</option>
+                </select>
+                <select id="rankingCuisineFilter">
+                  <option value="all">全部菜系</option>
+                </select>
+              </div>
+            </div>
+            <div id="rankingList" class="ranking-list"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <template id="itemCardTemplate">
+      <article class="item-card">
+        <div class="card-head">
+          <h3></h3>
+          <span class="badge"></span>
+        </div>
+        <p class="meta"></p>
+        <p class="metrics"></p>
+        <div class="signal-row"></div>
+        <div class="crowd-row"></div>
+        <div class="stall-section">
+          <button class="stall-toggle" type="button">查看档口</button>
+          <div class="stall-list"></div>
+        </div>
+        <div class="actions">
+          <button class="nav-btn">导航</button>
+          <button class="fav-btn">收藏</button>
+          <button class="share-btn">分享</button>
+        </div>
+      </article>
+    </template>
+
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script src="./app.js?v=20260315-visual-2"></script>
+  </body>
+</html>
